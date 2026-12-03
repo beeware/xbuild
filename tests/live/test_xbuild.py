@@ -13,8 +13,8 @@ extension module for the target platform, and therefore has platform
 preconditions beyond just "downloaded Python build available":
 
 - iOS: requires Xcode command-line tools to be installed and selected.
-- Android: requires ANDROID_HOME and JAVA_HOME to already be set. The
-  exact NDK version required by the downloaded Android Python build is
+- Android: requires ANDROID_HOME to already be set, and either JAVA_HOME set, or `java`
+  on the PATH. The exact NDK version required by the downloaded Android Python build is
   installed automatically (via `sdkmanager`) if it isn't already present
   under $ANDROID_HOME/ndk/<version>.
 
@@ -114,10 +114,9 @@ def _check_preconditions_android():
             "ANDROID_HOME environment variable is not set. It must point "
             "at an installed Android SDK."
         )
-    if "JAVA_HOME" not in os.environ:
+    if "JAVA_HOME" not in os.environ and not shutil.which("java"):
         pytest.fail(
-            "JAVA_HOME environment variable is not set. It must point at "
-            "an installed JDK."
+            "JAVA_HOME environment variable must be set, or `java` must be on the PATH"
         )
 
 
