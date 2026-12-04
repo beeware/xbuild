@@ -3,6 +3,11 @@ sysconfig_platform = "android-24-arm64_v8a"
 android_release = "7.0"
 android_api_level = 24
 
+[android.armv7l]
+sysconfig_platform = "android-24-armeabi_v7a"
+android_release = "7.0"
+android_api_level = 24
+
 [android.x86_64]
 sysconfig_platform = "android-24-x86_64"
 android_release = "7.0"

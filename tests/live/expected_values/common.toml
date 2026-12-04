@@ -9,6 +9,17 @@ android_model = "sdk_gphone64"
 android_device = "emu64"
 android_is_emulator = true
 
+[android.armv7l]
+sys_platform = "android"
+multiarch = "arm-linux-androideabi"
+abiflags = ""
+platform_system = "Android"
+uname_machine = "armv7l"
+android_manufacturer = "Google"
+android_model = "sdk_gphone64"
+android_device = "emu64"
+android_is_emulator = true
+
 [android.x86_64]
 sys_platform = "android"
 multiarch = "x86_64-linux-android"
