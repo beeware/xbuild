@@ -28,22 +28,25 @@ def patch_cross_env():
     if (
         # `python -m pip ...`
         sys.orig_argv[1:3] == ["-m", "pip"]
+        or sys.orig_argv[1:3] == ["-Im", "pip"]
         # `pip ...`, or the script used by `pip --python` and build isolation.
         or re.fullmatch(r"pip[0-9.]*(\.exe)?|__pip-runner__\.py", script)
     ):
-        # `pip --python` runs a copy of pip that isn't in this environment.
-        if script == "__pip-runner__.py":
-            sys.path.insert(0, os.path.dirname(os.path.dirname(sys.orig_argv[1])))
-            import pip
-
-            del sys.path[0]
+        try:
+            # Before Python 3.13.10 and 3.14.1, ctypes can't be imported when
+            # sys.platform is "android". Prime the module cache while we're
+            # still in the original environment.
+            import ctypes  # noqa: F401
+        except ImportError:
+            pass
 
         # Some of the modules used by pip must be imported before sys.platform is
         # patched, so that they use the implementation for the host platform.
         try:
-            # Before Python 3.13.10 and 3.14.1, ctypes can't be imported when
-            # sys.platform is "android".
-            import ctypes  # noqa: F401
+            # `pip --python` runs a copy of pip that isn't in this environment.
+            if script == "__pip-runner__.py":
+                sys.path.insert(0, os.path.dirname(os.path.dirname(sys.orig_argv[1])))
+                import pip
 
             from pip._internal.utils import appdirs, compat  # noqa: F401
             from pip._vendor import platformdirs
@@ -65,6 +68,12 @@ def patch_cross_env():
         except (AttributeError, ImportError):
             # pip's internals have moved; whatever it uses instead is its own concern.
             pass
+        finally:
+            # If we're using a runner script, ensure the path modification is
+            # cleaned up, even if the rest of the patching failed.
+            if script == "__pip-runner__.py":
+                del sys.path[0]
+
 {pip_extra}
     ###########################################################################
     # sys module patches

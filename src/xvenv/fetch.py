@@ -137,14 +137,16 @@ def download_archive(url: str, cache_path: Path) -> Path:
     if not extracted_path.is_dir():
         archive_path = download(url, cache_path)
 
-        # NOTE: if extraction fails partway (disk full, corrupt archive),
-        # extracted_path already exists and will be treated as a valid cache
-        # hit on retry. No rollback/cleanup on partial failure -- delete the
-        # cache directory manually to retry a failed download.
         print(f"Extracting {archive_name}...", end="", flush=True)
-        extracted_path.mkdir()
+        tmp_path = Path(f"{extracted_path}.{os.getpid()}")
+        tmp_path.mkdir()
         with tarfile.open(archive_path) as tar:
-            tar.extractall(extracted_path, filter="data")
+            # Unusually, the `filter` argument was added in a security backport.
+            kwargs = {}
+            if sys.version_info >= (3, 11, 4):
+                kwargs.update(filter="data")
+            tar.extractall(tmp_path, **kwargs)
+        tmp_path.rename(extracted_path)
         print(" done.")
 
     return extracted_path

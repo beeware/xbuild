@@ -144,18 +144,30 @@ def test_sys_android():
 @pytest.mark.parametrize(
     "command",
     [
-        [sys.executable, "-m", "pip"],
-        [Path(sys.executable).parent / "pip"],
+        pytest.param([sys.executable, "-m", "pip"], id="pip-module"),
+        pytest.param([sys.executable, "-Im", "pip"], id="isolated-pip-module"),
+        pytest.param([Path(sys.executable).parent / "pip"], id="pip"),
         # Used by `pip --python`, and by build isolation
-        [sys.executable, Path(pip.__file__).parent / "__pip-runner__.py"],
+        pytest.param(
+            [sys.executable, Path(pip.__file__).parent / "__pip-runner__.py"],
+            id="pip-runner",
+        ),
     ],
 )
 def test_pip(command):
     """`pip` can be run, and uses the markers of the cross environment."""
-    subprocess.run(
+    # This test validates 2 things:
+    # 1. That `pip` can run *at all*. The cross-environment setup needs
+    #    to apply special handling for Windows and Emscripten; without
+    #    that code, pip crashes.
+    # 2. That the environment markers match the cross-environment. Android,
+    #    iOS and Emscripten all report os.name == "posix", so an install
+    #    with an environment marker of "nt" will be a no-op.
+    output = subprocess.check_output(
         [*command, "install", "--no-index", "example; os_name == 'nt'"],
-        check=True,
+        encoding="utf-8",
     )
+    assert "Ignoring example: markers" in output
 
 
 def test_pip_config():
