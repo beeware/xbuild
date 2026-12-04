@@ -57,6 +57,18 @@ IOS_CASES = [
 ANDROID_CASES = [
     pytest.param("android", "aarch64", id="android-aarch64", marks=ANDROID_SKIPS),
     pytest.param("android", "x86_64", id="android-x86_64", marks=ANDROID_SKIPS),
+    pytest.param(
+        "android",
+        "armv7l",
+        id="android-armv7l",
+        marks=[
+            pytest.mark.skipif(
+                sys.version_info[:2] != (3, 11),
+                reason="32-bit Android is only available on Python 3.11",
+            ),
+            *ANDROID_SKIPS,
+        ],
+    ),
 ]
 EMSCRIPTEN_CASES = [
     pytest.param(
@@ -290,6 +302,11 @@ def test_create_xvenv(tmp_path, platform_name, arch):
                 android_release = "15"
                 android_api_level = 35
 
+                [android.armv7l]
+                sysconfig_platform = "android-35.7-armeabi_v7a"
+                android_release = "15"
+                android_api_level = 35
+
                 [android.x86_64]
                 sysconfig_platform = "android-35.7-x86_64"
                 android_release = "15"
@@ -388,6 +405,11 @@ def test_environment_min_os_version(tmp_path, platform_name, arch):
         textwrap.dedent("""
             [android.aarch64]
             sysconfig_platform = "android-35.7-arm64_v8a"
+            android_release = "15"
+            android_api_level = 35
+
+            [android.armv7l]
+            sysconfig_platform = "android-35.7-armeabi_v7a"
             android_release = "15"
             android_api_level = 35
 

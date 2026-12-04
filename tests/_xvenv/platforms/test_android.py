@@ -182,6 +182,16 @@ def test_download_url_unsupported_version():
         download_url(version_info, "aarch64")
 
 
+def test_download_url_32_bit():
+    """32-bit builds are only available for Python 3.11."""
+    assert download_url(VERSION_3_11, "arm-linux-androideabi") == (
+        "https://repo.maven.apache.org/maven2/com/chaquo/python/target/"
+        "3.11.17-0/target-3.11.17-0-armeabi-v7a.zip"
+    )
+    with pytest.raises(ValueError, match=r"3.12 isn't available for 32-bit Android"):
+        download_url(VERSION_3_12, "arm-linux-androideabi")
+
+
 @pytest.mark.parametrize(
     ("version_details", "arch", "path"),
     [
@@ -351,6 +361,7 @@ def mock_urlretrieve(monkeypatch, chaquopy_downloads):
     return urlretrieve
 
 
+VERSION_3_11 = VersionInfo(major=3, minor=11, micro=4, releaselevel="final", serial=0)
 VERSION_3_12 = VersionInfo(major=3, minor=12, micro=4, releaselevel="final", serial=0)
 
 
