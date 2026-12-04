@@ -8,11 +8,13 @@ for the running Python's minor version (see tests/live/expected_values/).
 
 import os
 import platform
+import subprocess
 import sys
 import sysconfig
 import tomllib
 from pathlib import Path
 
+import pip
 import pytest
 
 CROSS_PLATFORM = os.environ["_XBUILD_PLATFORM"]
@@ -137,3 +139,33 @@ def test_platform_emscripten():
 def test_sys_android():
     """Android sys properties are as expected."""
     assert sys.getandroidapilevel() == EXPECTED["android_api_level"]
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        [sys.executable, "-m", "pip"],
+        [Path(sys.executable).parent / "pip"],
+        # Used by `pip --python`, and by build isolation
+        [sys.executable, Path(pip.__file__).parent / "__pip-runner__.py"],
+    ],
+)
+def test_pip(command):
+    """`pip` can be run, and uses the markers of the cross environment."""
+    subprocess.run(
+        [*command, "install", "--no-index", "example; os_name == 'nt'"],
+        check=True,
+    )
+
+
+def test_pip_config():
+    """`pip` uses the user configuration files of the host."""
+
+    def user_config(**env):
+        output = subprocess.check_output(
+            [sys.executable, "-m", "pip", "config", "debug"],
+            env={**os.environ, **env},
+        )
+        return output.split(b"user:")[1]
+
+    assert user_config() == user_config(XBUILD_ENV="off")
