@@ -4,7 +4,7 @@ This tutorial walks through the two most common `xbuild` tasks - creating a cros
 
 /// note | Before you start
 
-You'll need Android Studio (or the command-line tools), `ANDROID_HOME`, and a JDK with `JAVA_HOME` set. See [Platform setup: Android](../how-to/platform-setup/android.md) for full details.
+You'll need Android Studio (or the command-line tools), `ANDROID_HOME`, and a JDK with `JAVA_HOME` set, or `java` on the `PATH`. See [Platform setup: Android](../how-to/platform-setup/android.md) for full details.
 
 ///
 
