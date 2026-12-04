@@ -8,11 +8,13 @@ for the running Python's minor version (see tests/live/expected_values/).
 
 import os
 import platform
+import subprocess
 import sys
 import sysconfig
 import tomllib
 from pathlib import Path
 
+import pip
 import pytest
 
 CROSS_PLATFORM = os.environ["_XBUILD_PLATFORM"]
@@ -137,3 +139,45 @@ def test_platform_emscripten():
 def test_sys_android():
     """Android sys properties are as expected."""
     assert sys.getandroidapilevel() == EXPECTED["android_api_level"]
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        pytest.param([sys.executable, "-m", "pip"], id="pip-module"),
+        pytest.param([sys.executable, "-Im", "pip"], id="isolated-pip-module"),
+        pytest.param([Path(sys.executable).parent / "pip"], id="pip"),
+        # Used by `pip --python`, and by build isolation
+        pytest.param(
+            [sys.executable, Path(pip.__file__).parent / "__pip-runner__.py"],
+            id="pip-runner",
+        ),
+    ],
+)
+def test_pip(command):
+    """`pip` can be run, and uses the markers of the cross environment."""
+    # This test validates 2 things:
+    # 1. That `pip` can run *at all*. The cross-environment setup needs
+    #    to apply special handling for Windows and Emscripten; without
+    #    that code, pip crashes.
+    # 2. That the environment markers match the cross-environment. Android,
+    #    iOS and Emscripten all report os.name == "posix", so an install
+    #    with an environment marker of "nt" will be a no-op.
+    output = subprocess.check_output(
+        [*command, "install", "--no-index", "example; os_name == 'nt'"],
+        encoding="utf-8",
+    )
+    assert "Ignoring example: markers" in output
+
+
+def test_pip_config():
+    """`pip` uses the user configuration files of the host."""
+
+    def user_config(**env):
+        output = subprocess.check_output(
+            [sys.executable, "-m", "pip", "config", "debug"],
+            env={**os.environ, **env},
+        )
+        return output.split(b"user:")[1]
+
+    assert user_config() == user_config(XBUILD_ENV="off")

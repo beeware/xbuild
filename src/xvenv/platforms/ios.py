@@ -141,7 +141,7 @@ def extend_context(context, build_details):
         "root:xnu-11417.101.15~117/RELEASE_ARM64_T6000"
     )
 
-    context["pre_patch_extra"] = ""
+    context["pip_extra"] = ""
     context["sys_extra"] = f"""
     _platform_version = os.getenv("IPHONEOS_DEPLOYMENT_TARGET", "{platform_version}")
 """
