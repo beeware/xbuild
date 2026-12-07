@@ -222,15 +222,14 @@ def _parse_args(
                     "The provided build details path doesn't match the existing "
                     f"work directory ({args.project['build-details']})"
                 )
-        elif args.sysconfigdata_path:
-            if (
-                "sysconfigdata" not in args.project
-                or args.sysconfigdata_path != args.project["sysconfigdata"]
-            ):
-                _error(
-                    "The provided sysconfigdata path doesn't match the existing "
-                    f"work directory ({args.project['sysconfigdata']})"
-                )
+        elif args.sysconfigdata_path and (
+            "sysconfigdata" not in args.project
+            or args.sysconfigdata_path != args.project["sysconfigdata"]
+        ):
+            _error(
+                "The provided sysconfigdata path doesn't match the existing "
+                f"work directory ({args.project['sysconfigdata']})"
+            )
     elif args.use_current_env:
         if not in_cross_env():
             parser.error(MISSING_CONFIG_ERROR)
