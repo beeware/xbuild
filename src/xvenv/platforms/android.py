@@ -39,6 +39,11 @@ DEFAULT_ARCH = {
 }
 
 
+# Chaquopy publishes its Python builds on Maven Central, which rate limits
+# downloads from CI services such as GitHub Actions. Google's mirror of Maven
+# Central isn't rate limited to anywhere near the same degree.
+MAVEN_URL = "https://maven-central.storage-download.googleapis.com/maven2"
+
 # Python 3.11 and 3.12 don't have official Android builds. Chaquopy publishes
 # builds of these versions; but rather than a single archive, each build is a
 # set of zip files, which must be assembled into the same layout as an official
@@ -75,8 +80,7 @@ def _chaquopy_url(series: str, classifier: str) -> str:
     """
     build = CHAQUOPY_BUILDS[series]
     return (
-        "https://repo.maven.apache.org/maven2/com/chaquo/python/target/"
-        f"{build}/target-{build}-{classifier}.zip"
+        f"{MAVEN_URL}/com/chaquo/python/target/{build}/target-{build}-{classifier}.zip"
     )
 
 
@@ -100,7 +104,7 @@ def download_url(version_info: tuple, multiarch: str) -> str:
         return _chaquopy_url(series, ANDROID_ABIS[multiarch])
     elif series == "3.13":
         return (
-            "https://repo.maven.apache.org/maven2/com/chaquo/python/python/"
+            f"{MAVEN_URL}/com/chaquo/python/python/"
             f"3.13.15/python-3.13.15-{multiarch}.tar.gz"
         )
     else:
