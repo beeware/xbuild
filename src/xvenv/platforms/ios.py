@@ -37,7 +37,7 @@ def download_url(version_info: tuple, multiarch: str) -> str:
         raise ValueError(f"xbuild doesn't support Python {series} on iOS")
     elif version_info[:2] < (3, 15):
         build = {
-            "3.11": "b14",
+            "3.11": "b15",
             "3.12": "b14",
             "3.13": "b19",
             "3.14": "b15",

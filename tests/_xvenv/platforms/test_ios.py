@@ -135,7 +135,7 @@ from ...utils import VersionInfo
             "arm64-iphonesimulator",
             (
                 "https://github.com/beeware/Python-Apple-support/releases/download/"
-                "3.11-b14/Python-3.11-iOS-support.b14.tar.gz"
+                "3.11-b15/Python-3.11-iOS-support.b15.tar.gz"
             ),
             id="3.11.10-arm64-iphonesimulator",
         ),
