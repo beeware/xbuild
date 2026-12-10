@@ -24,6 +24,7 @@ TESTBED_RESOURCES = Path(xpython.__file__).parent / "resources" / "android"
 
 VALID_ARCHES = {
     "aarch64": "aarch64-linux-android",
+    "armv7l": "arm-linux-androideabi",
     "x86_64": "x86_64-linux-android",
 }
 DEFAULT_ARCH = {
@@ -38,6 +39,11 @@ DEFAULT_ARCH = {
 }
 
 
+# Chaquopy publishes its Python builds on Maven Central, which rate limits
+# downloads from CI services such as GitHub Actions. Google's mirror of Maven
+# Central isn't rate limited to anywhere near the same degree.
+MAVEN_URL = "https://maven-central.storage-download.googleapis.com/maven2"
+
 # Python 3.11 and 3.12 don't have official Android builds. Chaquopy publishes
 # builds of these versions; but rather than a single archive, each build is a
 # set of zip files, which must be assembled into the same layout as an official
@@ -51,6 +57,7 @@ CHAQUOPY_BUILDS = {
 # The Android ABI name for each multi-architecture.
 ANDROID_ABIS = {
     "aarch64-linux-android": "arm64-v8a",
+    "arm-linux-androideabi": "armeabi-v7a",
     "x86_64-linux-android": "x86_64",
 }
 
@@ -58,6 +65,7 @@ ANDROID_ABIS = {
 # sysconfigdata of official Android builds.
 HOST_GNU_TYPES = {
     "aarch64-linux-android": "aarch64-unknown-linux-android",
+    "arm-linux-androideabi": "arm-unknown-linux-androideabi",
     "x86_64-linux-android": "x86_64-pc-linux-android",
 }
 
@@ -72,8 +80,7 @@ def _chaquopy_url(series: str, classifier: str) -> str:
     """
     build = CHAQUOPY_BUILDS[series]
     return (
-        "https://repo.maven.apache.org/maven2/com/chaquo/python/target/"
-        f"{build}/target-{build}-{classifier}.zip"
+        f"{MAVEN_URL}/com/chaquo/python/target/{build}/target-{build}-{classifier}.zip"
     )
 
 
@@ -91,11 +98,13 @@ def download_url(version_info: tuple, multiarch: str) -> str:
     series = versions.series(version_info)
     if version_info[:2] < (3, 11):
         raise ValueError(f"xbuild doesn't support Python {series} on Android")
+    elif multiarch == "arm-linux-androideabi" and series != "3.11":
+        raise ValueError(f"Python {series} isn't available for 32-bit Android")
     elif series in CHAQUOPY_BUILDS:
         return _chaquopy_url(series, ANDROID_ABIS[multiarch])
     elif series == "3.13":
         return (
-            "https://repo.maven.apache.org/maven2/com/chaquo/python/python/"
+            f"{MAVEN_URL}/com/chaquo/python/python/"
             f"3.13.15/python-3.13.15-{multiarch}.tar.gz"
         )
     else:
@@ -285,10 +294,10 @@ def patch_sysconfig(sysconfigvars: dict, prefix: Path) -> dict:
 
 def build_details_from_sysconfigdata(sysconfigdata):
     # Reconstruct a build_details-alike structure from sysconfigdata.
-    arch, _, platform = sysconfigdata["MULTIARCH"].split("-")
+    arch = sysconfigdata["MULTIARCH"].split("-")[0]
     min_api_level = sysconfigdata["ANDROID_API_LEVEL"]
     build_details = {
-        "platform": f"{platform}-{min_api_level}-{arch}",
+        "platform": f"android-{min_api_level}-{arch}",
     }
     return build_details
 
@@ -304,6 +313,9 @@ def extend_context(context, build_details):
     ######################################################################
     context["os"] = "Android"
     context["platform_version"] = api_level
+    # The name of the machine isn't the same as the name used by the compiler.
+    if context["arch"] == "arm":
+        context["arch"] = "armv7l"
     context["machine"] = {
         "x86_64": "x86_64",
         "i686": "x86",

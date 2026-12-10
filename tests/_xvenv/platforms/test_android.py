@@ -81,7 +81,7 @@ from ...utils import VersionInfo
             },
             "aarch64",
             (
-                "https://repo.maven.apache.org/maven2/com/chaquo/python/python/"
+                "https://maven-central.storage-download.googleapis.com/maven2/com/chaquo/python/python/"
                 "3.13.15/python-3.13.15-aarch64-linux-android.tar.gz"
             ),
             id="3.13.11-aarch64",
@@ -96,7 +96,7 @@ from ...utils import VersionInfo
             },
             "x86_64",
             (
-                "https://repo.maven.apache.org/maven2/com/chaquo/python/python/"
+                "https://maven-central.storage-download.googleapis.com/maven2/com/chaquo/python/python/"
                 "3.13.15/python-3.13.15-x86_64-linux-android.tar.gz"
             ),
             id="3.13.11-x86_64",
@@ -111,7 +111,7 @@ from ...utils import VersionInfo
             },
             "aarch64",
             (
-                "https://repo.maven.apache.org/maven2/com/chaquo/python/target/"
+                "https://maven-central.storage-download.googleapis.com/maven2/com/chaquo/python/target/"
                 "3.12.15-0/target-3.12.15-0-arm64-v8a.zip"
             ),
             id="3.12.4-aarch64",
@@ -126,7 +126,7 @@ from ...utils import VersionInfo
             },
             "x86_64",
             (
-                "https://repo.maven.apache.org/maven2/com/chaquo/python/target/"
+                "https://maven-central.storage-download.googleapis.com/maven2/com/chaquo/python/target/"
                 "3.12.15-0/target-3.12.15-0-x86_64.zip"
             ),
             id="3.12.4-x86_64",
@@ -141,7 +141,7 @@ from ...utils import VersionInfo
             },
             "aarch64",
             (
-                "https://repo.maven.apache.org/maven2/com/chaquo/python/target/"
+                "https://maven-central.storage-download.googleapis.com/maven2/com/chaquo/python/target/"
                 "3.11.17-0/target-3.11.17-0-arm64-v8a.zip"
             ),
             id="3.11.9-aarch64",
@@ -156,7 +156,7 @@ from ...utils import VersionInfo
             },
             "x86_64",
             (
-                "https://repo.maven.apache.org/maven2/com/chaquo/python/target/"
+                "https://maven-central.storage-download.googleapis.com/maven2/com/chaquo/python/target/"
                 "3.11.17-0/target-3.11.17-0-x86_64.zip"
             ),
             id="3.11.9-x86_64",
@@ -180,6 +180,16 @@ def test_download_url_unsupported_version():
 
     with pytest.raises(ValueError, match=r"doesn't support Python 3.10 on Android"):
         download_url(version_info, "aarch64")
+
+
+def test_download_url_32_bit():
+    """32-bit builds are only available for Python 3.11."""
+    assert download_url(VERSION_3_11, "arm-linux-androideabi") == (
+        "https://maven-central.storage-download.googleapis.com/maven2/com/chaquo/python/target/"
+        "3.11.17-0/target-3.11.17-0-armeabi-v7a.zip"
+    )
+    with pytest.raises(ValueError, match=r"3.12 isn't available for 32-bit Android"):
+        download_url(VERSION_3_12, "arm-linux-androideabi")
 
 
 @pytest.mark.parametrize(
@@ -334,7 +344,7 @@ def chaquopy_downloads(tmp_path):
         },
     )
 
-    base_url = "https://repo.maven.apache.org/maven2/com/chaquo/python/target/"
+    base_url = "https://maven-central.storage-download.googleapis.com/maven2/com/chaquo/python/target/"
     return {
         f"{base_url}3.12.15-0/target-3.12.15-0-arm64-v8a.zip": abi_zip,
         f"{base_url}3.12.15-0/target-3.12.15-0-stdlib.zip": stdlib_zip,
@@ -351,6 +361,7 @@ def mock_urlretrieve(monkeypatch, chaquopy_downloads):
     return urlretrieve
 
 
+VERSION_3_11 = VersionInfo(major=3, minor=11, micro=4, releaselevel="final", serial=0)
 VERSION_3_12 = VersionInfo(major=3, minor=12, micro=4, releaselevel="final", serial=0)
 
 
