@@ -2,6 +2,25 @@
 
 <!-- towncrier release notes start -->
 
+## 0.5.1 (2026-12-10)
+
+### Features
+
+* Cross-platform environments created by `xbuild`, `xvenv` or `xpython` can now set a minimum OS version for the environment. Use `ANDROID_API_LEVEL` for Android, and `IPHONEOS_DEPLOYMENT_TARGET` for iOS. ([#116](https://github.com/beeware/xbuild/issues/116))
+* `xpython` now has the option to include pre-release and development versions of packages when creating a test environment. ([#117](https://github.com/beeware/xbuild/issues/117))
+* Android environments can now be created for 32-bit ARM (`armv7l`) on Python 3.11. ([#120](https://github.com/beeware/xbuild/issues/120))
+* iOS support package versions for Python 3.11-3.14 were updated. ([#123](https://github.com/beeware/xbuild/issues/123))
+
+### Bugfixes
+
+* Using `xbuild` on Python versions before 3.11.4 no longer raises an error about the `filter` argument when unpacking `tar` files. ([#118](https://github.com/beeware/xbuild/issues/118))
+* It is now possible to run `pip` in an Android cross-platform environment on Windows. In all cross-platform environments, `pip` now uses the configuration of the host machine. ([#119](https://github.com/beeware/xbuild/issues/119))
+* Android builds are now downloaded from Google's mirror of Maven Central, which avoids the rate limits Maven Central applies to CI services such as GitHub Actions. ([#122](https://github.com/beeware/xbuild/issues/122))
+
+### Misc
+
+* [#121](https://github.com/beeware/xbuild/issues/121)
+
 ## 0.5.0 (2026-11-03)
 
 ### Features
