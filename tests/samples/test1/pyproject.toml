@@ -16,3 +16,12 @@ test = [
 ext-modules = [
     {name = "test1._native", sources=["src/test1/_native.c"]}
 ]
+
+[tool.cibuildwheel]
+test-groups = ["test"]
+test-sources = [
+    "tests",
+    "external/__init__.py",
+    "external/support.py",
+]
+test-command = ["python -m pytest tests"]

@@ -689,21 +689,8 @@ def test_testbed_clone(monkeypatch, tmp_path):
 
     archive_path = _testbed_archive(tmp_path, "3.14", android_support=True)
 
-    for path in ["tests", "deep/other"]:
-        src = tmp_path / path
-        src.mkdir(parents=True)
-        (src / "test_thing.py").write_text("def test_x(): pass\n")
-
     work_path = tmp_path / "work"
-
-    setup_testbed(
-        archive_path=archive_path,
-        work_path=work_path,
-        src_paths=[
-            tmp_path / "tests",
-            tmp_path / "deep/other",
-        ],
-    )
+    app_path = setup_testbed(archive_path=archive_path, work_path=work_path)
 
     # xpython's copy of the testbed was cloned, not the archive's copy.
     copied = work_path / "android.py"
@@ -720,11 +707,8 @@ def test_testbed_clone(monkeypatch, tmp_path):
     # Python 3.13+ redirects its own output to the Android log.
     assert not (work_path / "testbed" / "app" / "src" / "main" / "python").exists()
 
-    # The *leaf* folders have been preserved in the final location.
-    for path in ["tests", "other"]:
-        copied = work_path / "src" / path / "test_thing.py"
-        assert copied.is_file()
-        assert copied.read_text() == "def test_x(): pass\n"
+    # The correct app path was retuend
+    assert app_path == work_path / "src"
 
 
 def test_testbed_clone_legacy_streams(monkeypatch, tmp_path):
@@ -735,7 +719,7 @@ def test_testbed_clone_legacy_streams(monkeypatch, tmp_path):
     archive_path = _testbed_archive(tmp_path, "3.12", android_support=False)
     work_path = tmp_path / "work"
 
-    setup_testbed(archive_path=archive_path, work_path=work_path, src_paths=[])
+    app_path = setup_testbed(archive_path=archive_path, work_path=work_path)
 
     python_path = work_path / "testbed" / "app" / "src" / "main" / "python"
     assert sorted(path.name for path in python_path.iterdir()) == [
@@ -746,6 +730,8 @@ def test_testbed_clone_legacy_streams(monkeypatch, tmp_path):
     assert (python_path / "_xpython_logcat.pth").read_text() == (
         "import _xpython_logcat\n"
     )
+
+    assert app_path == work_path / "src"
 
 
 @pytest.mark.skipif(sys.platform != "darwin", reason="macOS specific test")
@@ -758,11 +744,7 @@ def test_testbed_clone_macOS_ci(monkeypatch, tmp_path):
         RuntimeError,
         match=r"GitHub Actions can't start an Android emulator on a macOS runner.",
     ):
-        setup_testbed(
-            archive_path=tmp_path / "archive",
-            work_path=tmp_path / "work",
-            src_paths=[],
-        )
+        setup_testbed(archive_path=tmp_path / "archive", work_path=tmp_path / "work")
 
 
 def test_testbed_clone_macOS_ci_in_cross_env(monkeypatch, tmp_path):
@@ -776,11 +758,7 @@ def test_testbed_clone_macOS_ci_in_cross_env(monkeypatch, tmp_path):
         RuntimeError,
         match=r"GitHub Actions can't start an Android emulator on a macOS runner.",
     ):
-        setup_testbed(
-            archive_path=tmp_path / "archive",
-            work_path=tmp_path / "work",
-            src_paths=[],
-        )
+        setup_testbed(archive_path=tmp_path / "archive", work_path=tmp_path / "work")
 
 
 def test_run_with_module_and_args(mock_run, work_path):

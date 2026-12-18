@@ -90,7 +90,7 @@ from ...utils import VersionInfo
             "arm64-iphonesimulator",
             (
                 "https://github.com/beeware/Python-Apple-support/releases/download/"
-                "3.14-b15/Python-3.14-iOS-support.b15.tar.gz"
+                "3.14-b14/Python-3.14-iOS-support.b14.tar.gz"
             ),
             id="3.14.10-arm64-iphonesimulator",
         ),
@@ -105,7 +105,7 @@ from ...utils import VersionInfo
             "arm64-iphonesimulator",
             (
                 "https://github.com/beeware/Python-Apple-support/releases/download/"
-                "3.13-b19/Python-3.13-iOS-support.b19.tar.gz"
+                "3.13-b18/Python-3.13-iOS-support.b18.tar.gz"
             ),
             id="3.13.10-arm64-iphonesimulator",
         ),
@@ -120,7 +120,7 @@ from ...utils import VersionInfo
             "arm64-iphonesimulator",
             (
                 "https://github.com/beeware/Python-Apple-support/releases/download/"
-                "3.12-b14/Python-3.12-iOS-support.b14.tar.gz"
+                "3.12-b13/Python-3.12-iOS-support.b13.tar.gz"
             ),
             id="3.12.10-arm64-iphonesimulator",
         ),
@@ -138,6 +138,36 @@ from ...utils import VersionInfo
                 "3.11-b15/Python-3.11-iOS-support.b15.tar.gz"
             ),
             id="3.11.10-arm64-iphonesimulator",
+        ),
+        pytest.param(
+            {
+                "major": 3,
+                "minor": 15,
+                "micro": 3,
+                "releaselevel": "final",
+                "serial": 0,
+            },
+            "arm64-iphonesimulator",
+            (
+                "https://www.python.org/ftp/python/3.15.2/"
+                "python-3.15.2-iOS-XCframework.tar.gz"
+            ),
+            id="bad-3.15.2",
+        ),
+        pytest.param(
+            {
+                "major": 3,
+                "minor": 16,
+                "micro": 0,
+                "releaselevel": "alpha",
+                "serial": 3,
+            },
+            "arm64-iphonesimulator",
+            (
+                "https://www.python.org/ftp/python/3.16.0/"
+                "python-3.16.0a2-iOS-XCframework.tar.gz"
+            ),
+            id="bad-3.16.0a3",
         ),
     ],
 )
@@ -445,21 +475,8 @@ def test_testbed_clone_macOS(mock_run, tmp_path):
 
     work_path = tmp_path / "work"
     work_path.mkdir()
-    app_path = work_path / "testbed" / "iOSTestbed" / "app"
 
-    for path in ["tests", "deep/other"]:
-        src = tmp_path / path
-        src.mkdir(parents=True)
-        (src / "test_thing.py").write_text("def test_x(): pass\n")
-
-    setup_testbed(
-        archive_path=archive_path,
-        work_path=work_path,
-        src_paths=[
-            tmp_path / "tests",
-            tmp_path / "deep/other",
-        ],
-    )
+    app_dir = setup_testbed(archive_path=archive_path, work_path=work_path)
 
     # Clone was invoked
     clone_call = mock_run.call_args_list[0]
@@ -469,11 +486,8 @@ def test_testbed_clone_macOS(mock_run, tmp_path):
     assert args[3] == str(work_path / "testbed")
     assert clone_call.kwargs["env"]["XBUILD_ENV"] == "off"
 
-    # The *leaf* folders have been preserved in the final location.
-    for path in ["tests", "other"]:
-        copied = app_path / path / "test_thing.py"
-        assert copied.is_file()
-        assert copied.read_text() == "def test_x(): pass\n"
+    # Correct app dir is returned
+    assert app_dir == work_path / "testbed" / "iOSTestbed" / "app"
 
 
 @pytest.mark.skipif(sys.platform == "darwin", reason="non-macOS-specific test")
@@ -502,7 +516,6 @@ def test_testbed_clone_in_cross_env(mock_run, tmp_path, monkeypatch):
     setup_testbed(
         archive_path=archive_path,
         work_path=tmp_path / "work",
-        src_paths=[],
     )
 
     assert mock_run.call_args.kwargs["env"]["XBUILD_ENV"] == "off"

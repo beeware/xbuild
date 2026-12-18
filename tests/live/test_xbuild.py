@@ -37,7 +37,14 @@ from .test_xvenv import _install_xbuild, venv_python_exe
 SAMPLE_PROJECTS = [
     pytest.param(
         Path(__file__).parents[1] / "samples" / "test1",
-        ["--src", "./tests", "--src", "./external/support.py"],
+        [
+            "--src",
+            "./tests",
+            "--src",
+            "./external/support.py",
+            "--src",
+            "./external/__init__.py",
+        ],
         id="test1",
     ),
 ]

@@ -4,6 +4,7 @@ import configparser
 import json
 import os
 import pprint
+import shutil
 import sys
 import venv
 from importlib import import_module
@@ -451,11 +452,22 @@ class CrossVenvConfig:
         :raises RuntimeError: if the platform isn't compatible with the runtime
             conditions.
         """
-        return self.platform_module.setup_testbed(
+        app_path = self.platform_module.setup_testbed(
             archive_path=self.archive_path,
             work_path=work_path,
-            src_paths=src_paths,
         )
+
+        # Copy source files into testbed's app_path directory.
+        # This behavior matches the behavior of cibuildwheel
+        # `test-sources` handling - the full src_path relative
+        # to the project directory is preserved relative to the
+        # target app path.
+        for src in src_paths:
+            (app_path / src.parent).mkdir(exist_ok=True, parents=True)
+            if src.is_dir():
+                shutil.copytree(src, app_path / src, dirs_exist_ok=True)
+            else:
+                shutil.copy(src, app_path / src)
 
     def run_testbed(
         self,
