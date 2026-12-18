@@ -501,7 +501,6 @@ def test_testbed_clone_non_macOS(tmp_path):
         setup_testbed(
             archive_path=tmp_path / "archive",
             work_path=tmp_path / "work",
-            src_paths=[],
         )
 
 
