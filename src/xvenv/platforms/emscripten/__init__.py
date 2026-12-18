@@ -720,11 +720,7 @@ def packages_path(work_path: Path) -> Path:
     return work_path / f"venv/lib/python{series}/site-packages"
 
 
-def setup_testbed(
-    archive_path: Path,
-    work_path: Path,
-    src_paths: list[Path],
-):
+def setup_testbed(archive_path: Path, work_path: Path) -> Path:
     """Stage source files for running on the Emscripten testbed.
 
     There's no testbed project to clone for Emscripten; the Pyodide
@@ -733,9 +729,9 @@ def setup_testbed(
 
     :param archive_path: The target Python install prefix.
     :param work_path: The working directory to stage the sources into.
-    :param src_paths: Paths to copy into the `src` directory.
     :raises RuntimeError: if the archive isn't part of a Pyodide xbuildenv
         (which is where the interpreter comes from), or `node` isn't available.
+    :returns: The root path where any app sources should be copied.
     """
     root = pyodide_root(archive_path)
     if root is None or not (root / "dist/python").is_file():
@@ -746,14 +742,7 @@ def setup_testbed(
     if shutil.which("node") is None:
         raise RuntimeError("Running the Emscripten testbed requires `node` on PATH.")
 
-    src_path = work_path / "src"
-    src_path.mkdir(parents=True, exist_ok=True)
-
-    for src in src_paths:
-        if src.is_dir():
-            shutil.copytree(src, src_path / src.name, dirs_exist_ok=True)
-        else:
-            shutil.copy(src, src_path / src.name)
+    return work_path / "src"
 
 
 def run_testbed(

@@ -904,24 +904,23 @@ def test_setup_testbed(tmp_path, which):
     """Sources are staged into `src`."""
     which["node"] = "/usr/bin/node"
     prefix = _xbuildenv(tmp_path)
-    (tmp_path / "app").mkdir()
-    (tmp_path / "app/main.py").write_text("print('hi')\n")
-    (tmp_path / "test_x.py").write_text("")
 
-    setup_testbed(prefix, tmp_path / "work", [tmp_path / "app", tmp_path / "test_x.py"])
+    app_path = setup_testbed(
+        prefix,
+        tmp_path / "work",
+    )
 
-    assert (tmp_path / "work/src/app/main.py").read_text() == "print('hi')\n"
-    assert (tmp_path / "work/src/test_x.py").is_file()
+    assert app_path == tmp_path / "work/src"
 
 
 def test_setup_testbed_requirements(tmp_path, which):
     """The testbed needs an xbuildenv (for the interpreter) and node."""
     with pytest.raises(RuntimeError, match="isn't part of a Pyodide"):
-        setup_testbed(tmp_path / "standalone", tmp_path / "work", [])
+        setup_testbed(tmp_path / "standalone", tmp_path / "work")
 
     prefix = _xbuildenv(tmp_path)
     with pytest.raises(RuntimeError, match="requires `node`"):
-        setup_testbed(prefix, tmp_path / "work", [])
+        setup_testbed(prefix, tmp_path / "work")
 
 
 @pytest.mark.parametrize(
