@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import xpython
 from xvenv import versions
 from xvenv.fetch import download_archive
 from xvenv.platforms import build_platform_env, host_platform
@@ -19,6 +20,8 @@ DEFAULT_ARCH = {
     "arm64": "arm64-iphonesimulator",
     "x86_64": "x86_64-iphonesimulator",
 }
+
+TESTBED_RESOURCES = Path(xpython.__file__).parent / "resources" / "ios"
 
 
 def download_url(version_info: tuple, multiarch: str) -> str:
@@ -234,6 +237,22 @@ def setup_testbed(archive_path: Path, work_path: Path, src_paths: list[Path]):
         check=True,
         env=build_platform_env(),
     )
+    ######################################################################
+    # Workaround for python/cpython#163947 - ensure that `app` is on
+    # `sys.path`. Only needed on 3.11-b14 3.12-b14, 3.13-b19, 3.14-b15,
+    # 3.15.3 and 3.16.0a3. 3.11-b15 already includes the fix.
+    ######################################################################
+    if (
+        sys.version_info[:2] in [(3, 12), (3, 13), (3, 14)]
+        or sys.version_info[:3] in (3, 15, 3)
+        or sys.version_info[:5] in (3, 16, 0, "alpha", 3)
+    ):
+        shutil.copy(
+            TESTBED_RESOURCES / "TestbedTests.m",
+            testbed_clone / "TestbedTests/TestbedTests.m",
+        )
+    ######################################################################
+
     # Copy sources into the app
     for src in src_paths:
         if src.is_dir():
