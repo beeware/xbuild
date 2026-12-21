@@ -33,29 +33,18 @@ def download_url(version_info: tuple, multiarch: str) -> str:
         single XCframework download includes all architectures.
     :returns: The download URL.
     """
-    # python/cpython#163947: 3.15.3 and 3.16.0a3 have a problem with
-    # including app content on sys.path. If those versions are in use,
-    # revert to the previous known release.
-    if version_info[:3] == (3, 15, 3):
-        version_info = (3, 15, 2)
-        version = release = "3.15.2"
-    elif version_info[:5] == (3, 16, 0, "alpha", 3):
-        version_info = (3, 16, 0, "alpha", 2)
-        version = "3.16.0a2"
-        release = "3.16.0"
-    else:
-        version = versions.version(version_info)
-        release = versions.release(version_info)
-        series = versions.series(version_info)
+    version = versions.version(version_info)
+    release = versions.release(version_info)
+    series = versions.series(version_info)
 
     if version_info[:2] < (3, 11):
         raise ValueError(f"xbuild doesn't support Python {series} on iOS")
     elif version_info[:2] < (3, 15):
         build = {
-            "3.11": "b15",
-            "3.12": "b13",
-            "3.13": "b18",
-            "3.14": "b14",
+            "3.11": "b16",
+            "3.12": "b15",
+            "3.13": "b20",
+            "3.14": "b16",
         }[series]
         return (
             "https://github.com/beeware/Python-Apple-support/releases/download/"
@@ -248,6 +237,18 @@ def setup_testbed(archive_path: Path, work_path: Path) -> Path:
         check=True,
         env=build_platform_env(),
     )
+
+    # 3.15.3 and 3.16.0a3 are affected by python/cpython#163947.
+    # Apply a patched version from #164150.
+    if sys.version_info in {  # noqa: PYI006
+        (3, 15, 3, "final", 0),
+        (3, 16, 0, "alpha", 3),
+    }:
+        shutil.copy(
+            TESTBED_RESOURCES / "TestbedTests.m",
+            testbed_clone / "TestbedTests/TestbedTests.m",
+        )
+
     return testbed_clone / "iOSTestbed" / "app"
 
 

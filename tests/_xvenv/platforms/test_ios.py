@@ -90,9 +90,9 @@ from ...utils import VersionInfo
             "arm64-iphonesimulator",
             (
                 "https://github.com/beeware/Python-Apple-support/releases/download/"
-                "3.14-b14/Python-3.14-iOS-support.b14.tar.gz"
+                "3.14-b16/Python-3.14-iOS-support.b16.tar.gz"
             ),
-            id="3.14.10-arm64-iphonesimulator",
+            id="3.16.10-arm64-iphonesimulator",
         ),
         pytest.param(
             {
@@ -105,7 +105,7 @@ from ...utils import VersionInfo
             "arm64-iphonesimulator",
             (
                 "https://github.com/beeware/Python-Apple-support/releases/download/"
-                "3.13-b18/Python-3.13-iOS-support.b18.tar.gz"
+                "3.13-b20/Python-3.13-iOS-support.b20.tar.gz"
             ),
             id="3.13.10-arm64-iphonesimulator",
         ),
@@ -120,7 +120,7 @@ from ...utils import VersionInfo
             "arm64-iphonesimulator",
             (
                 "https://github.com/beeware/Python-Apple-support/releases/download/"
-                "3.12-b13/Python-3.12-iOS-support.b13.tar.gz"
+                "3.12-b15/Python-3.12-iOS-support.b15.tar.gz"
             ),
             id="3.12.10-arm64-iphonesimulator",
         ),
@@ -135,39 +135,9 @@ from ...utils import VersionInfo
             "arm64-iphonesimulator",
             (
                 "https://github.com/beeware/Python-Apple-support/releases/download/"
-                "3.11-b15/Python-3.11-iOS-support.b15.tar.gz"
+                "3.11-b16/Python-3.11-iOS-support.b16.tar.gz"
             ),
             id="3.11.10-arm64-iphonesimulator",
-        ),
-        pytest.param(
-            {
-                "major": 3,
-                "minor": 15,
-                "micro": 3,
-                "releaselevel": "final",
-                "serial": 0,
-            },
-            "arm64-iphonesimulator",
-            (
-                "https://www.python.org/ftp/python/3.15.2/"
-                "python-3.15.2-iOS-XCframework.tar.gz"
-            ),
-            id="bad-3.15.2",
-        ),
-        pytest.param(
-            {
-                "major": 3,
-                "minor": 16,
-                "micro": 0,
-                "releaselevel": "alpha",
-                "serial": 3,
-            },
-            "arm64-iphonesimulator",
-            (
-                "https://www.python.org/ftp/python/3.16.0/"
-                "python-3.16.0a2-iOS-XCframework.tar.gz"
-            ),
-            id="bad-3.16.0a3",
         ),
     ],
 )
@@ -467,14 +437,28 @@ def testbed_layout(tmp_path):
 
 
 @pytest.mark.skipif(sys.platform != "darwin", reason="macOS-specific test")
-def test_testbed_clone_macOS(mock_run, tmp_path):
+@pytest.mark.parametrize(
+    "version_info",
+    [
+        (3, 15, 3, "final", 0),
+        (3, 16, 0, "alpha", 3),
+        None,
+    ],
+)
+def test_testbed_clone_macOS(monkeypatch, mock_run, tmp_path, version_info):
     """The tesbed and each --src path is copied into the cloned testbed's app/
     directory."""
+    # We need explicit tests of some Python micro versions
+    if version_info is not None and version_info[:2] == sys.version_info[:2]:
+        monkeypatch.setattr(sys, "version_info", version_info)
+
     archive_path = tmp_path / "archive"
     (archive_path / "testbed").mkdir(parents=True)
 
+    # 3.15.3 and 3.16.0a3 need an actual cloned directory, because they
+    # copy in a patched TestbedTests file. Fake the directory for that file.
     work_path = tmp_path / "work"
-    work_path.mkdir()
+    (work_path / "testbed/TestbedTests").mkdir(parents=True)
 
     app_dir = setup_testbed(archive_path=archive_path, work_path=work_path)
 
@@ -512,9 +496,12 @@ def test_testbed_clone_in_cross_env(mock_run, tmp_path, monkeypatch):
     archive_path = tmp_path / "archive"
     (archive_path / "testbed").mkdir(parents=True)
 
+    work_path = tmp_path / "work"
+    (work_path / "testbed/TestbedTests").mkdir(parents=True)
+
     setup_testbed(
         archive_path=archive_path,
-        work_path=tmp_path / "work",
+        work_path=work_path,
     )
 
     assert mock_run.call_args.kwargs["env"]["XBUILD_ENV"] == "off"
