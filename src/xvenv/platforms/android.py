@@ -463,11 +463,7 @@ def packages_path(work_path):
     return work_path / "site-packages"
 
 
-def setup_testbed(
-    archive_path: Path,
-    work_path: Path,
-    src_paths: list[Path],
-):
+def setup_testbed(archive_path: Path, work_path: Path) -> Path:
     """Clone the Android testbed, and stage source files into it.
 
     The testbed (and its `android.py` driver script) is xpython's own copy of
@@ -477,16 +473,15 @@ def setup_testbed(
         (contains the `prefix/` directory and `android-env.sh` script used to
         build the testbed).
     :param work_path: The working directory to clone the testbed into.
-    :param src_paths: Paths to copy into the cloned testbed's src directory.
     :raises RuntimeError: if running on GitHub actions on a macOS runner.
+    :returns: The root path where any app sources should be copied.
     """
     if host_platform() == "darwin" and "GITHUB_ACTIONS" in os.environ:
         raise RuntimeError(
             "GitHub Actions can't start an Android emulator on a macOS runner."
         )
 
-    src_path = work_path / "src"
-    src_path.mkdir(parents=True, exist_ok=True)
+    work_path.mkdir(parents=True, exist_ok=True)
 
     shutil.copy(TESTBED_RESOURCES / "android.py", work_path / "android.py")
     shutil.copytree(
@@ -506,11 +501,7 @@ def setup_testbed(
             dirs_exist_ok=True,
         )
 
-    for src in src_paths:
-        if src.is_dir():
-            shutil.copytree(src, src_path / src.name, dirs_exist_ok=True)
-        else:
-            shutil.copy(src, src_path / src.name)
+    return work_path / "src"
 
 
 def run_testbed(

@@ -35,7 +35,18 @@ from xvenv.platforms.emscripten import PYODIDE_VERSIONS
 from .test_xvenv import _install_xbuild, venv_python_exe
 
 SAMPLE_PROJECTS = [
-    pytest.param(Path(__file__).parents[1] / "samples" / "test1", id="test1"),
+    pytest.param(
+        Path(__file__).parents[1] / "samples" / "test1",
+        [
+            "--src",
+            "./tests",
+            "--src",
+            "./external/support.py",
+            "--src",
+            "./external/__init__.py",
+        ],
+        id="test1",
+    ),
 ]
 
 CASES = [
@@ -131,8 +142,8 @@ def _check_preconditions_emscripten():
 
 @pytest.mark.live
 @pytest.mark.parametrize("platform_name", CASES)
-@pytest.mark.parametrize("sample_project", SAMPLE_PROJECTS)
-def test_build_wheel(tmp_path, platform_name, sample_project):
+@pytest.mark.parametrize(["sample_project", "extra_run_args"], SAMPLE_PROJECTS)
+def test_build_wheel(tmp_path, platform_name, sample_project, extra_run_args):
     """xbuild can build a real binary wheel for a project containing a C
     extension, for the default arch of the current host."""
     # Fail fast on preconditions that don't require a download first.
@@ -172,14 +183,15 @@ def test_build_wheel(tmp_path, platform_name, sample_project):
                 "xpython",
                 "--platform",
                 platform_name,
-                "--src",
-                project_dir / "tests",
                 "--group",
                 "test",
                 "--dependency",
                 sample_project.name,
                 "--find-links",
                 out_dir,
+            ]
+            + extra_run_args
+            + [
                 "--",
                 "-m",
                 "pytest",
@@ -211,8 +223,10 @@ def test_build_wheel(tmp_path, platform_name, sample_project):
 
 @pytest.mark.live
 @pytest.mark.parametrize("platform_name", CASES)
-@pytest.mark.parametrize("sample_project", SAMPLE_PROJECTS)
-def test_build_wheel_from_current_env(tmp_path, platform_name, sample_project):
+@pytest.mark.parametrize(["sample_project", "extra_run_args"], SAMPLE_PROJECTS)
+def test_build_wheel_from_current_env(
+    tmp_path, platform_name, sample_project, extra_run_args
+):
     """Inside a cross-venv, xbuild with no configuration arguments builds a
     binary wheel for the current environment's platform (#94)."""
     _check_preconditions(platform_name)

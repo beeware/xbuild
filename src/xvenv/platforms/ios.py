@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import xpython
 from xvenv import versions
 from xvenv.fetch import download_archive
 from xvenv.platforms import build_platform_env, host_platform
@@ -20,6 +21,8 @@ DEFAULT_ARCH = {
     "x86_64": "x86_64-iphonesimulator",
 }
 
+TESTBED_RESOURCES = Path(xpython.__file__).parent / "resources" / "ios"
+
 
 def download_url(version_info: tuple, multiarch: str) -> str:
     """Compute the python.org download URL for the iOS XCframework build.
@@ -33,19 +36,21 @@ def download_url(version_info: tuple, multiarch: str) -> str:
     version = versions.version(version_info)
     release = versions.release(version_info)
     series = versions.series(version_info)
+
     if version_info[:2] < (3, 11):
         raise ValueError(f"xbuild doesn't support Python {series} on iOS")
     elif version_info[:2] < (3, 15):
         build = {
-            "3.11": "b15",
-            "3.12": "b14",
-            "3.13": "b19",
-            "3.14": "b15",
+            "3.11": "b16",
+            "3.12": "b15",
+            "3.13": "b20",
+            "3.14": "b16",
         }[series]
         return (
             "https://github.com/beeware/Python-Apple-support/releases/download/"
             f"{series}-{build}/Python-{series}-iOS-support.{build}.tar.gz"
         )
+
     return (
         f"https://www.python.org/ftp/python/{release}/"
         f"python-{version}-iOS-XCframework.tar.gz"
@@ -211,35 +216,40 @@ def packages_path(work_path):
     return testbed_path(work_path) / "iOSTestbed" / "app_packages"
 
 
-def setup_testbed(archive_path: Path, work_path: Path, src_paths: list[Path]):
+def setup_testbed(archive_path: Path, work_path: Path) -> Path:
     """Clone the iOS testbed, and stage source files into it.
 
     :param archive_path: The extracted iOS Python archive directory
         (contains a `testbed/` subdirectory with the testbed driver
         script).
     :param work_path: The working directory to clone the testbed into.
-    :param src_paths: Paths to copy into the cloned testbed's
-        `iOSTestbed/app/` directory.
     :raises RuntimeError: If not on a macOS machine.
+    :returns: The root path where any app sources should be copied.
     """
     if host_platform() != "darwin":
         raise RuntimeError("Can't run an iOS project on non-macOS hardware.")
 
     testbed_source = archive_path / "testbed"
     testbed_clone = testbed_path(work_path)
-    target = testbed_clone / "iOSTestbed" / "app"
 
     subprocess.run(
         [sys.executable, str(testbed_source), "clone", str(testbed_clone)],
         check=True,
         env=build_platform_env(),
     )
-    # Copy sources into the app
-    for src in src_paths:
-        if src.is_dir():
-            shutil.copytree(src, target / src.name, dirs_exist_ok=True)
-        else:
-            shutil.copy(src, target / src.name)
+
+    # 3.15.3 and 3.16.0a3 are affected by python/cpython#163947.
+    # Apply a patched version from #164150.
+    if sys.version_info in {  # noqa: PYI006
+        (3, 15, 3, "final", 0),
+        (3, 16, 0, "alpha", 3),
+    }:
+        shutil.copy(
+            TESTBED_RESOURCES / "TestbedTests.m",
+            testbed_clone / "TestbedTests/TestbedTests.m",
+        )
+
+    return testbed_clone / "iOSTestbed" / "app"
 
 
 def run_testbed(
